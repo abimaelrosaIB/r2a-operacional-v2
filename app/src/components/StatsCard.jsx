@@ -14,7 +14,7 @@ export default function StatsCard({ icon: Icon, label, value, trend }) {
       
       <div>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', fontWeight: 500, marginBottom: '0.25rem' }}>{label}</p>
-        <div style={{ fontSize: '2rem', fontWeight: 700, letter-spacing: '-0.02em', color: 'var(--accent)' }}>{value}</div>
+        <div style={{ fontSize: '2rem', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--accent)' }}>{value}</div>
       </div>
     </div>
   );
