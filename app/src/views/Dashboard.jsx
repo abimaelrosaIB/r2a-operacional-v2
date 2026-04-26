@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import StatsCard from '../components/StatsCard';
 import { 
   CheckCircle2, Clock, Sparkles, Plus, AlertCircle, 
-  ChevronRight, BrainCircuit, Calendar, PieChart 
+  ChevronRight, BrainCircuit, Calendar, PieChart, Users 
 } from 'lucide-react';
 
 export default function Dashboard({ user, profile }) {
@@ -19,20 +19,15 @@ export default function Dashboard({ user, profile }) {
     if (!profile) return;
     setLoading(true);
     try {
-      // Fetch requests
       const { data, error } = await supabase
         .from('service_requests')
-        .select(`
-          *,
-          services (name)
-        `)
+        .select(`*, services (name)`)
         .order('created_at', { ascending: false })
         .limit(5);
 
       if (error) throw error;
       setRequests(data || []);
 
-      // Simulating stats logic for MVP
       setStats({
         active: data?.filter(r => r.status === 'in_progress').length || 0,
         pending: data?.filter(r => r.status === 'pending').length || 0,
@@ -51,35 +46,39 @@ export default function Dashboard({ user, profile }) {
 
   return (
     <div className="main-content">
-      <header style={{ marginBottom: '2.5rem' }}>
-        <h2 style={{ fontSize: '1.875rem' }}>Área do Cliente</h2>
-        <p style={{ color: '#6b7280' }}>Boas-vindas, {profile?.full_name || 'Cliente'}.</p>
+      <header style={{ marginBottom: '3rem' }}>
+        <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Dashboard</h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem' }}>
+          Bem-vindo de volta, <span style={{ fontWeight: 600, color: 'var(--accent)' }}>{profile?.full_name || 'Cliente'}</span>.
+        </p>
       </header>
 
       <div className="stats-grid">
-        <StatsCard icon={CheckCircle2} label="Concluídos" value={stats.active} trend="+2" />
-        <StatsCard icon={Clock} label="Em Produção" value={stats.active + stats.pending} trend="OK" />
-        <StatsCard icon={Sparkles} label="Créditos Extras" value={stats.credits} trend="Uso" />
+        <StatsCard icon={CheckCircle2} label="Concluídos" value={stats.active} trend="+2 este mês" />
+        <StatsCard icon={Clock} label="Em Produção" value={stats.active + stats.pending} trend="Fluxo normal" />
+        <StatsCard icon={Sparkles} label="Créditos R2A" value={stats.credits} trend="Disponíveis" />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 350px', gap: '2rem' }}>
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.125rem' }}>Demandas Recentes</h3>
-            <button className="btn-primary" style={{ padding: '0.4rem 0.8rem', fontSize: '0.75rem' }}>
-              <Plus size={16} /> Nova Demanda
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2.5rem', alignItems: 'start' }}>
+        <div className="card" style={{ minHeight: '400px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.25rem' }}>Demandas Recentes</h3>
+            <button className="btn-primary" style={{ padding: '0.6rem 1.2rem', fontSize: '0.8rem' }}>
+              <Plus size={18} /> Nova Demanda
             </button>
           </div>
           
           {loading ? (
-             <p style={{ color: '#9ca3af' }}>Carregando...</p>
+             <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
+               <div className="animate-spin" style={{ width: '24px', height: '24px', border: '3px solid #eee', borderTopColor: '#000', borderRadius: '50%' }}></div>
+             </div>
           ) : requests.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {requests.map(req => (
-                <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', border: '1px solid #f3f4f6', borderRadius: '8px' }}>
+                <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem', background: '#fcfcfc', border: '1px solid var(--border)', borderRadius: '12px' }}>
                   <div>
-                    <h4 style={{ fontSize: '0.925rem' }}>{req.title}</h4>
-                    <p style={{ fontSize: '0.75rem', color: '#6b7280' }}>{req.services?.name || 'Serviço'}</p>
+                    <h4 style={{ fontSize: '1rem', marginBottom: '0.25rem' }}>{req.title}</h4>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{req.services?.name || 'Serviço Estratégico'}</p>
                   </div>
                   <span className={`badge badge-${req.status === 'completed' ? 'active' : 'pending'}`}>
                     {req.status}
@@ -88,18 +87,38 @@ export default function Dashboard({ user, profile }) {
               ))}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '2rem', background: '#f9fafb', borderRadius: '12px' }}>
-              <AlertCircle size={32} style={{ color: '#d1d5db', marginBottom: '1rem' }} />
-              <p style={{ color: '#6b7280' }}>Nenhuma demanda encontrada.</p>
+            <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#fafafa', borderRadius: '16px', border: '1px dashed var(--border)' }}>
+              <AlertCircle size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
+              <p style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Nenhuma demanda em aberto.</p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Inicie um novo projeto clicando no botão acima.</p>
             </div>
           )}
         </div>
 
-        <aside style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-           <div className="card" style={{ background: 'black', color: 'white' }}>
-              <h4 style={{ marginBottom: '1rem' }}>Suporte R2A</h4>
-              <p style={{ fontSize: '0.875rem', opacity: 0.8, marginBottom: '1.5rem' }}>Precisa de ajuda com sua estratégia ou deseja um adicional?</p>
-              <button style={{ width: '100%', background: 'white', color: 'black', padding: '0.75rem', borderRadius: '8px', fontWeight: '600' }}>Falar com Consultor</button>
+        <aside style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+           <div className="card" style={{ background: '#000', color: '#fff', padding: '2.5rem', position: 'relative', overflow: 'hidden' }}>
+              <Sparkles size={80} style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.1, transform: 'rotate(15deg)' }} />
+              <h4 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: '#fff' }}>Consultoria R2A</h4>
+              <p style={{ fontSize: '0.925rem', opacity: 0.7, marginBottom: '2rem', lineHeight: '1.5' }}>
+                Precisa de um braço direito na sua estratégia de marketing este mês?
+              </p>
+              <button style={{ width: '100%', background: '#fff', color: '#000', padding: '1rem', borderRadius: '12px', fontWeight: '700', fontSize: '0.9rem' }}>
+                Falar com Especialista
+              </button>
+           </div>
+
+           <div className="card" style={{ background: '#fff' }}>
+              <h4 style={{ fontSize: '1rem', marginBottom: '1.25rem' }}>Próximas Entregas</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--info)' }}></div>
+                  <span style={{ fontSize: '0.875rem' }}>Revisão de Copy</span>
+                </div>
+                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--warning)' }}></div>
+                  <span style={{ fontSize: '0.875rem' }}>Análise de Tráfego</span>
+                </div>
+              </div>
            </div>
         </aside>
       </div>
@@ -119,12 +138,7 @@ function AdminDashboard({ profile }) {
     try {
       const { data, error } = await supabase
         .from('clients')
-        .select(`
-          *,
-          client_subscriptions (
-            plans (name)
-          )
-        `)
+        .select(`*, client_subscriptions (plans (name))`)
         .eq('manager_id', profile.id);
 
       if (error) throw error;
@@ -138,45 +152,57 @@ function AdminDashboard({ profile }) {
 
   return (
     <div className="main-content">
-      <header style={{ marginBottom: '2.5rem' }}>
-        <h2 style={{ fontSize: '1.875rem' }}>Operação R2A</h2>
-        <p style={{ color: '#6b7280' }}>Gestão estratégica de carteira: {profile?.full_name}.</p>
+      <header style={{ marginBottom: '3rem' }}>
+        <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Operação R2A</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>Gestão estratégica de carteira: <span style={{ fontWeight: 600 }}>{profile?.full_name}</span></p>
       </header>
       
+      <div className="stats-grid">
+        <StatsCard icon={Users} label="Clientes Ativos" value={clients.length} trend="Total Carteira" />
+        <StatsCard icon={PieChart} label="Taxa de Entrega" value="98%" trend="+2% este mês" />
+        <StatsCard icon={Sparkles} label="Projetos IA" value="12" trend="Em análise" />
+      </div>
+
       <div className="card">
-         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-            <h3 style={{ fontSize: '1.125rem' }}>Sua Carteira</h3>
-            <span style={{ fontSize: '0.875rem', color: '#6b7280' }}>{clients.length} clientes ativos</span>
+         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
+            <h3 style={{ fontSize: '1.25rem' }}>Sua Carteira de Clientes</h3>
+            <button className="btn-primary" style={{ padding: '0.6rem 1.2rem', fontSize: '0.8rem' }}>
+              <Plus size={18} /> Novo Cliente
+            </button>
          </div>
 
          {loading ? (
-             <p style={{ color: '#9ca3af' }}>Carregando clientes...</p>
+             <div style={{ padding: '3rem', textAlign: 'center' }}>
+               <p style={{ color: 'var(--text-muted)' }}>Sincronizando dados...</p>
+             </div>
          ) : clients.length > 0 ? (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 0.75rem' }}>
                 <thead>
-                  <tr style={{ textAlign: 'left', borderBottom: '1px solid #f3f4f6' }}>
-                    <th style={{ padding: '0.75rem 0', fontSize: '0.875rem' }}>Cliente</th>
-                    <th style={{ padding: '0.75rem 0', fontSize: '0.875rem' }}>Status</th>
-                    <th style={{ padding: '0.75rem 0', fontSize: '0.875rem' }}>Plano Ativo</th>
-                    <th style={{ padding: '0.75rem 0', fontSize: '0.875rem', textAlign: 'right' }}>Ações</th>
+                  <tr style={{ textAlign: 'left' }}>
+                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Cliente</th>
+                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Status</th>
+                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Plano Contratado</th>
+                    <th style={{ padding: '0 1rem 1rem 1rem', textAlign: 'right' }}>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
                   {clients.map(c => (
-                    <tr key={c.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
-                      <td style={{ padding: '1rem 0' }}>
-                        <div style={{ fontWeight: '600' }}>{c.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#6b7280' }}>{c.email}</div>
+                    <tr key={c.id} style={{ background: '#fcfcfc', borderRadius: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
+                      <td style={{ padding: '1.25rem 1rem', borderRadius: '12px 0 0 12px' }}>
+                        <div style={{ fontWeight: '600', fontSize: '1rem' }}>{c.name}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{c.email}</div>
                       </td>
-                      <td style={{ padding: '1rem 0' }}>
+                      <td style={{ padding: '1.25rem 1rem' }}>
                         <span className={`badge badge-${c.status === 'active' ? 'active' : 'pending'}`}>{c.status}</span>
                       </td>
-                      <td style={{ padding: '1rem 0', fontSize: '0.875rem' }}>
-                        {c.client_subscriptions?.[0]?.plans?.name || 'Nenhum'}
+                      <td style={{ padding: '1.25rem 1rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                        {c.client_subscriptions?.[0]?.plans?.name || 'Standard Plan'}
                       </td>
-                      <td style={{ padding: '1rem 0', textAlign: 'right' }}>
-                        <button style={{ fontSize: '0.75rem', color: '#3b82f6', fontWeight: '600' }}>Ver Demandas</button>
+                      <td style={{ padding: '1.25rem 1rem', textAlign: 'right', borderRadius: '0 12px 12px 0' }}>
+                        <button style={{ color: 'var(--accent)', fontWeight: '700', fontSize: '0.8rem', borderBottom: '2px solid #000' }}>
+                          Gerenciar
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -184,8 +210,10 @@ function AdminDashboard({ profile }) {
               </table>
             </div>
          ) : (
-            <div style={{ textAlign: 'center', padding: '2rem' }}>
-              <p style={{ color: '#6b7280' }}>Você ainda não possui clientes vinculados à sua carteira.</p>
+            <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
+              <Users size={48} style={{ color: 'var(--border)', marginBottom: '1.5rem' }} />
+              <p style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Sua carteira está vazia.</p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Cadastre seu primeiro cliente para começar a operar.</p>
             </div>
          )}
       </div>
