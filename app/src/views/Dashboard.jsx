@@ -3,11 +3,11 @@ import { supabase } from '../lib/supabaseClient';
 import StatsCard from '../components/StatsCard';
 import { 
   CheckCircle2, Clock, Sparkles, Plus, AlertCircle, 
-  ChevronRight, BrainCircuit, Calendar, PieChart, Users 
+  Calendar, PieChart, Users, FileText, ArrowRight
 } from 'lucide-react';
 
 export default function Dashboard({ user, profile }) {
-  const [stats, setStats] = useState({ active: 0, pending: 0, credits: 0 });
+  const [stats, setStats] = useState({ active: 0, pending: 0, total_month: 0 });
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -22,16 +22,18 @@ export default function Dashboard({ user, profile }) {
       const { data, error } = await supabase
         .from('service_requests')
         .select(`*, services (name)`)
-        .order('created_at', { ascending: false })
-        .limit(5);
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+      
+      const currentMonth = new Date().getMonth();
+      const monthDemands = data?.filter(r => new Date(r.created_at).getMonth() === currentMonth) || [];
 
+      setRequests(data?.slice(0, 5) || []);
       setStats({
-        active: data?.filter(r => r.status === 'in_progress').length || 0,
-        pending: data?.filter(r => r.status === 'pending').length || 0,
-        credits: 2
+        active: data?.filter(r => r.status === 'Produção').length || 0,
+        pending: data?.filter(r => r.status === 'Aguardando aprovação').length || 0,
+        total_month: monthDemands.length
       });
     } catch (err) {
       console.error('Error fetching dashboard:', err.message);
@@ -41,83 +43,92 @@ export default function Dashboard({ user, profile }) {
   };
 
   if (profile?.role === 'admin') {
-     return <AdminDashboard profile={profile} />;
+     return <AdminDashboard profile={profile} stats={stats} />;
   }
 
   return (
     <div className="main-content">
-      <header style={{ marginBottom: '3rem' }}>
-        <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Dashboard</h2>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem' }}>
-          Bem-vindo de volta, <span style={{ fontWeight: 600, color: 'var(--accent)' }}>{profile?.full_name || 'Cliente'}</span>.
-        </p>
+      <header style={{ marginBottom: '3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'end' }}>
+        <div>
+          <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Olá, {profile?.full_name || 'Cliente'}</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>Acompanhe o status da sua conta e próximas entregas.</p>
+        </div>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+           <div style={{ padding: '0.5rem 1rem', background: '#fff', border: '1px solid var(--border)', borderRadius: '10px', fontSize: '0.85rem' }}>
+              SLA Padrão: <span style={{ fontWeight: 700 }}>{profile?.sla_description || '48h'}</span>
+           </div>
+        </div>
       </header>
 
       <div className="stats-grid">
-        <StatsCard icon={CheckCircle2} label="Concluídos" value={stats.active} trend="+2 este mês" />
-        <StatsCard icon={Clock} label="Em Produção" value={stats.active + stats.pending} trend="Fluxo normal" />
-        <StatsCard icon={Sparkles} label="Créditos R2A" value={stats.credits} trend="Disponíveis" />
+        <StatsCard icon={FileText} label="Demandas no Mês" value={stats.total_month} trend={`${stats.total_month}/${profile?.delivery_limit || 10}`} />
+        <StatsCard icon={Clock} label="Em Produção" value={stats.active} trend="Acelerado" />
+        <StatsCard icon={CheckCircle2} label="Aguardando Você" value={stats.pending} trend="Urgente" />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '2.5rem', alignItems: 'start' }}>
-        <div className="card" style={{ minHeight: '400px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-            <h3 style={{ fontSize: '1.25rem' }}>Demandas Recentes</h3>
-            <button className="btn-primary" style={{ padding: '0.6rem 1.2rem', fontSize: '0.8rem' }}>
-              <Plus size={18} /> Nova Demanda
-            </button>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '2.5rem' }}>
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.25rem' }}>Resumo do Plano</h3>
+            <span style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 700 }}>{profile?.plan_name || 'Plano Essencial'}</span>
           </div>
           
-          {loading ? (
-             <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
-               <div className="animate-spin" style={{ width: '24px', height: '24px', border: '3px solid #eee', borderTopColor: '#000', borderRadius: '50%' }}></div>
+          <div style={{ background: '#f8f9fa', padding: '1.5rem', borderRadius: '16px', marginBottom: '2rem' }}>
+             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>Consumo de Demandas</span>
+                <span style={{ fontSize: '0.875rem' }}>{Math.round((stats.total_month / (profile?.delivery_limit || 10)) * 100)}%</span>
              </div>
-          ) : requests.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {requests.map(req => (
-                <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem', background: '#fcfcfc', border: '1px solid var(--border)', borderRadius: '12px' }}>
-                  <div>
-                    <h4 style={{ fontSize: '1rem', marginBottom: '0.25rem' }}>{req.title}</h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{req.services?.name || 'Serviço Estratégico'}</p>
-                  </div>
-                  <span className={`badge badge-${req.status === 'completed' ? 'active' : 'pending'}`}>
-                    {req.status}
-                  </span>
+             <div style={{ width: '100%', height: '8px', background: '#e9ecef', borderRadius: '4px', overflow: 'hidden' }}>
+                <div style={{ width: `${(stats.total_month / (profile?.delivery_limit || 10)) * 100}%`, height: '100%', background: '#000' }}></div>
+             </div>
+             {stats.total_month >= (profile?.delivery_limit || 10) * 0.8 && (
+               <p style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: 'var(--error)', fontWeight: 600 }}>
+                 ⚠️ Você atingiu 80% do seu limite mensal.
+               </p>
+             )}
+          </div>
+
+          <h4 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Últimas Movimentações</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {requests.map(req => (
+              <div key={req.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem', border: '1px solid var(--border)', borderRadius: '12px' }}>
+                <div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{req.title}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{req.services?.name}</div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '4rem 2rem', background: '#fafafa', borderRadius: '16px', border: '1px dashed var(--border)' }}>
-              <AlertCircle size={40} style={{ color: 'var(--text-muted)', marginBottom: '1rem' }} />
-              <p style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Nenhuma demanda em aberto.</p>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Inicie um novo projeto clicando no botão acima.</p>
-            </div>
-          )}
+                <div style={{ fontSize: '0.75rem', fontWeight: 700 }}>{req.status}</div>
+              </div>
+            ))}
+          </div>
         </div>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-           <div className="card" style={{ background: '#000', color: '#fff', padding: '2.5rem', position: 'relative', overflow: 'hidden' }}>
-              <Sparkles size={80} style={{ position: 'absolute', top: '-10px', right: '-10px', opacity: 0.1, transform: 'rotate(15deg)' }} />
-              <h4 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: '#fff' }}>Consultoria R2A</h4>
-              <p style={{ fontSize: '0.925rem', opacity: 0.7, marginBottom: '2rem', lineHeight: '1.5' }}>
-                Precisa de um braço direito na sua estratégia de marketing este mês?
-              </p>
-              <button style={{ width: '100%', background: '#fff', color: '#000', padding: '1rem', borderRadius: '12px', fontWeight: '700', fontSize: '0.9rem' }}>
-                Falar com Especialista
-              </button>
+           <div className="card" style={{ background: '#000', color: '#fff' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                <h4 style={{ color: '#fff' }}>Calendário</h4>
+                <Calendar size={20} />
+              </div>
+              <p style={{ fontSize: '0.85rem', opacity: 0.7, marginBottom: '1.5rem' }}>Você tem 3 posts agendados para os próximos 7 dias.</p>
+              <button style={{ width: '100%', background: '#fff', color: '#000', padding: '0.75rem', borderRadius: '10px', fontWeight: 700 }}>Ver Calendário Editorial</button>
            </div>
 
-           <div className="card" style={{ background: '#fff' }}>
-              <h4 style={{ fontSize: '1rem', marginBottom: '1.25rem' }}>Próximas Entregas</h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--info)' }}></div>
-                  <span style={{ fontSize: '0.875rem' }}>Revisão de Copy</span>
-                </div>
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--warning)' }}></div>
-                  <span style={{ fontSize: '0.875rem' }}>Análise de Tráfego</span>
-                </div>
+           <div className="card">
+              <h4 style={{ marginBottom: '1.5rem' }}>Próximas Entregas</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                 <div style={{ display: 'flex', gap: '1rem' }}>
+                    <div style={{ width: '40px', height: '40px', background: '#f8f9fa', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>28</div>
+                    <div>
+                       <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>Revisão de Estratégia</div>
+                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Entrega de PDF</div>
+                    </div>
+                 </div>
+                 <div style={{ display: 'flex', gap: '1rem' }}>
+                    <div style={{ width: '40px', height: '40px', background: '#f8f9fa', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>30</div>
+                    <div>
+                       <div style={{ fontSize: '0.85rem', fontWeight: 600 }}>Pack de Artes Nov/24</div>
+                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Google Drive</div>
+                    </div>
+                 </div>
               </div>
            </div>
         </aside>
@@ -126,96 +137,31 @@ export default function Dashboard({ user, profile }) {
   );
 }
 
-function AdminDashboard({ profile }) {
-  const [clients, setClients] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchClients();
-  }, [profile]);
-
-  const fetchClients = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('clients')
-        .select(`*, client_subscriptions (plans (name))`)
-        .eq('manager_id', profile.id);
-
-      if (error) throw error;
-      setClients(data || []);
-    } catch (err) {
-      console.error('Error fetching clients:', err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function AdminDashboard({ profile, stats }) {
   return (
     <div className="main-content">
       <header style={{ marginBottom: '3rem' }}>
-        <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Operação R2A</h2>
-        <p style={{ color: 'var(--text-secondary)' }}>Gestão estratégica de carteira: <span style={{ fontWeight: 600 }}>{profile?.full_name}</span></p>
+        <h2 style={{ fontSize: '2.25rem', marginBottom: '0.5rem' }}>Gestão Operacional</h2>
+        <p style={{ color: 'var(--text-secondary)' }}>Visão geral da agência e produtividade.</p>
       </header>
-      
+
       <div className="stats-grid">
-        <StatsCard icon={Users} label="Clientes Ativos" value={clients.length} trend="Total Carteira" />
-        <StatsCard icon={PieChart} label="Taxa de Entrega" value="98%" trend="+2% este mês" />
-        <StatsCard icon={Sparkles} label="Projetos IA" value="12" trend="Em análise" />
+        <StatsCard icon={Users} label="Total de Clientes" value="12" trend="Ativos" />
+        <StatsCard icon={PieChart} label="Produtividade" value="84%" trend="+5% vs mês ant." />
+        <StatsCard icon={Sparkles} label="Demandas Ativas" value={stats.active} trend="Em produção" />
       </div>
 
       <div className="card">
-         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2.5rem' }}>
-            <h3 style={{ fontSize: '1.25rem' }}>Sua Carteira de Clientes</h3>
-            <button className="btn-primary" style={{ padding: '0.6rem 1.2rem', fontSize: '0.8rem' }}>
-              <Plus size={18} /> Novo Cliente
-            </button>
+         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+            <h3 style={{ fontSize: '1.25rem' }}>Alertas de Clientes</h3>
          </div>
-
-         {loading ? (
-             <div style={{ padding: '3rem', textAlign: 'center' }}>
-               <p style={{ color: 'var(--text-muted)' }}>Sincronizando dados...</p>
-             </div>
-         ) : clients.length > 0 ? (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 0.75rem' }}>
-                <thead>
-                  <tr style={{ textAlign: 'left' }}>
-                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Cliente</th>
-                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Status</th>
-                    <th style={{ padding: '0 1rem 1rem 1rem' }}>Plano Contratado</th>
-                    <th style={{ padding: '0 1rem 1rem 1rem', textAlign: 'right' }}>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {clients.map(c => (
-                    <tr key={c.id} style={{ background: '#fcfcfc', borderRadius: '12px', boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}>
-                      <td style={{ padding: '1.25rem 1rem', borderRadius: '12px 0 0 12px' }}>
-                        <div style={{ fontWeight: '600', fontSize: '1rem' }}>{c.name}</div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{c.email}</div>
-                      </td>
-                      <td style={{ padding: '1.25rem 1rem' }}>
-                        <span className={`badge badge-${c.status === 'active' ? 'active' : 'pending'}`}>{c.status}</span>
-                      </td>
-                      <td style={{ padding: '1.25rem 1rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                        {c.client_subscriptions?.[0]?.plans?.name || 'Standard Plan'}
-                      </td>
-                      <td style={{ padding: '1.25rem 1rem', textAlign: 'right', borderRadius: '0 12px 12px 0' }}>
-                        <button style={{ color: 'var(--accent)', fontWeight: '700', fontSize: '0.8rem', borderBottom: '2px solid #000' }}>
-                          Gerenciar
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+         <div style={{ display: 'flex', gap: '1rem', padding: '1rem', background: '#fff5f5', borderRadius: '12px', border: '1px solid #ffc9c9' }}>
+            <AlertCircle color="#fa5252" />
+            <div style={{ fontSize: '0.9rem' }}>
+               <span style={{ fontWeight: 700 }}>Cliente Ravi</span> atingiu o limite de demandas do plano Essencial.
             </div>
-         ) : (
-            <div style={{ textAlign: 'center', padding: '5rem 2rem' }}>
-              <Users size={48} style={{ color: 'var(--border)', marginBottom: '1.5rem' }} />
-              <p style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Sua carteira está vazia.</p>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Cadastre seu primeiro cliente para começar a operar.</p>
-            </div>
-         )}
+            <button style={{ marginLeft: 'auto', fontSize: '0.8rem', fontWeight: 700, textDecoration: 'underline' }}>Notificar Upgrade</button>
+         </div>
       </div>
     </div>
   );

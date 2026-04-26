@@ -4,6 +4,23 @@ import Sidebar from './components/Sidebar';
 import Login from './views/Login';
 import Dashboard from './views/Dashboard';
 import { AIPlanningModal, AIAdminReport } from './views/AIPlanning';
+import PlanosEServicos from './views/PlanosEServicos';
+import CalendarioEditorial from './views/CalendarioEditorial';
+import Demandas from './views/Demandas';
+import Arquivos from './views/Arquivos';
+
+// Placeholders for remaining views
+const PlaceholderView = ({ name }) => (
+  <div className="main-content">
+    <header style={{ marginBottom: '2rem' }}>
+      <h2 style={{ fontSize: '2rem' }}>{name}</h2>
+      <p style={{ color: 'var(--text-secondary)' }}>Esta funcionalidade está sendo implementada para a V1.</p>
+    </header>
+    <div className="card" style={{ textAlign: 'center', padding: '4rem' }}>
+      <div className="animate-pulse" style={{ fontSize: '1.25rem', color: 'var(--text-muted)' }}>Construindo interface...</div>
+    </div>
+  </div>
+);
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -13,7 +30,6 @@ export default function App() {
   const [showAIModal, setShowAIModal] = useState(false);
 
   useEffect(() => {
-    // Listen for auth changes
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session) fetchProfile(session.user.id);
@@ -43,10 +59,7 @@ export default function App() {
       if (error) throw error;
       setProfile(data);
       
-      // Feature: Trigger AI Modal for clients if they haven't done it this month
       if (data.role === 'client') {
-         // Logic to check ai_monthly_checkins could be here
-         // For now, simple simulation
          setTimeout(() => setShowAIModal(true), 2000);
       }
     } catch (err) {
@@ -58,6 +71,29 @@ export default function App() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
+  };
+
+  const renderView = () => {
+    switch (view) {
+      case 'dashboard':
+        return <Dashboard user={session.user} profile={profile} />;
+      case 'planning':
+        return <AIAdminReport />;
+      case 'demands':
+        return <Demandas profile={profile} />;
+      case 'calendar':
+        return <CalendarioEditorial profile={profile} />;
+      case 'files':
+        return <Arquivos profile={profile} />;
+      case 'plans':
+        return <PlanosEServicos profile={profile} />;
+      case 'settings':
+        return <PlaceholderView name="Configurações" />;
+      case 'admin':
+        return <Dashboard user={session.user} profile={profile} />; // Admin also uses dashboard but with admin view
+      default:
+        return <Dashboard user={session.user} profile={profile} />;
+    }
   };
 
   if (loading) {
@@ -84,11 +120,7 @@ export default function App() {
       />
 
       <main style={{ flex: 1, overflowY: 'auto' }}>
-        {view === 'planning' ? (
-          <AIAdminReport />
-        ) : (
-          <Dashboard user={session.user} profile={profile} />
-        )}
+        {renderView()}
       </main>
     </div>
   );

@@ -1,7 +1,8 @@
 import React from 'react';
 import { 
   LayoutDashboard, Briefcase, BrainCircuit, FileText, 
-  MessageSquare, LogOut 
+  MessageSquare, LogOut, Calendar, FolderOpen, 
+  Settings, ShoppingBag 
 } from 'lucide-react';
 
 const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
@@ -29,13 +30,41 @@ export default function Sidebar({ view, setView, onLogout, userRole }) {
           onClick={() => setView('dashboard')} 
         />
         
+        <SidebarItem 
+          icon={FileText} 
+          label="Demandas" 
+          active={view === 'demands'}
+          onClick={() => setView('demands')}
+        />
+
+        <SidebarItem 
+          icon={Calendar} 
+          label="Calendário Editorial" 
+          active={view === 'calendar'}
+          onClick={() => setView('calendar')}
+        />
+
+        <SidebarItem 
+          icon={FolderOpen} 
+          label="Arquivos" 
+          active={view === 'files'}
+          onClick={() => setView('files')}
+        />
+
         {userRole === 'admin' && (
           <>
+            <div style={{ margin: '1.5rem 1rem 0.5rem', fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Gestão</div>
             <SidebarItem 
               icon={Briefcase} 
               label="Administração" 
               active={view === 'admin'} 
               onClick={() => setView('admin')} 
+            />
+            <SidebarItem 
+              icon={ShoppingBag} 
+              label="Planos & Serviços" 
+              active={view === 'plans'}
+              onClick={() => setView('plans')}
             />
             <SidebarItem 
               icon={BrainCircuit} 
@@ -45,17 +74,22 @@ export default function Sidebar({ view, setView, onLogout, userRole }) {
             />
           </>
         )}
-        
-        <SidebarItem icon={FileText} label="Demandas" />
-        <SidebarItem icon={MessageSquare} label="Suporte" />
       </nav>
       
-      <div style={{ marginTop: 'auto', paddingTop: '2rem', borderTop: '1px solid var(--border)' }}>
+      <div style={{ marginTop: 'auto', paddingTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
         <SidebarItem 
-          icon={LogOut} 
-          label="Sair da Conta" 
-          onClick={onLogout} 
+          icon={Settings} 
+          label="Configurações" 
+          active={view === 'settings'}
+          onClick={() => setView('settings')}
         />
+        <div style={{ borderTop: '1px solid var(--border)', margin: '0.5rem 0', paddingTop: '0.5rem' }}>
+          <SidebarItem 
+            icon={LogOut} 
+            label="Sair da Conta" 
+            onClick={onLogout} 
+          />
+        </div>
       </div>
     </aside>
   );
